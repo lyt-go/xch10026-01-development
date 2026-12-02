@@ -20,6 +20,15 @@ from app.services.survey_report import SurveyReportService
 from app.services.quality_check import QualityCheckService
 from app.services.equipment_calib import EquipmentCalibService
 from app.services.data_archive import DataArchiveService
+from app.services.supplement import (
+    SupplementOrderService,
+    InstrumentCorrectionService,
+    RunReleaseService,
+    FinalHoleApplicationService,
+    FinalHoleReceiptService,
+)
+
+supplement_order_service = SupplementOrderService()
 
 SERVICES: dict[str, BaseModuleService] = {
     "project_register": ProjectRegisterService(),
@@ -40,6 +49,14 @@ SERVICES: dict[str, BaseModuleService] = {
     "quality_check": QualityCheckService(),
     "equipment_calib": EquipmentCalibService(),
     "data_archive": DataArchiveService(),
+    "supplement_order": supplement_order_service,
+    # 同一补录工单领域的别名键，便于按不同命名习惯的脚本/界面访问
+    "supplement_work_order": supplement_order_service,
+    "makeup_order": supplement_order_service,
+    "instrument_correction": InstrumentCorrectionService(),
+    "run_release": RunReleaseService(),
+    "final_hole_application": FinalHoleApplicationService(),
+    "final_hole_receipt": FinalHoleReceiptService(),
 }
 
 

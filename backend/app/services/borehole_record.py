@@ -4,6 +4,7 @@ from __future__ import annotations
 from typing import Any
 
 from app.services.base import BaseModuleService
+from app.services.supplement import ScenarioError, workflow
 from app.store import store
 
 
@@ -23,6 +24,33 @@ class BoreholeRecordService(BaseModuleService):
     STATUS_ORDER = ["待开孔", "钻进中", "已终孔", "已封孔"]
     ACTION_RULES = {"开始钻进": "钻进中", "确认终孔": "已终孔", "执行封孔": "已封孔"}
     NEGATIVE_ACTIONS = []
+
+    def run_action(self, entry_id: int, action: str, remark: str | None = None):  # type: ignore[override]
+        """确认终孔改走补录场景的终孔接口：按已验收回次读取材料、复用原终孔申请。
+
+        其余动作（开始钻进/执行封孔）仍走基类状态机。
+        """
+        if action != "确认终孔":
+            return super().run_action(entry_id, action)
+        bh = store.find(self.MODULE, entry_id)
+        if bh is None:
+            return None, f"{self.ENTITY} {entry_id} 不存在或已归档"
+        bh_no = str(bh.get("钻孔编号", ""))
+        app_row = next(
+            (a for a in store.rows("final_hole_application") if a.get("钻孔编号") == bh_no),
+            None,
+        )
+        payload: dict[str, Any] = {"actor": "班长"}
+        if app_row is not None:
+            payload["application_no"] = app_row.get("申请编号")
+            payload["idempotency_key"] = app_row.get("幂等键")
+        if remark:
+            payload["note"] = remark
+        try:
+            result = workflow.submit_final_hole(bh_no, payload)
+        except ScenarioError as exc:
+            return None, exc.message
+        return result.get("receipt") or bh, result["message"]
 
     def _check_cross_constraint(
         self, entry: dict[str, Any], action: str, target: str

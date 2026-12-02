@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.scenario_data import SCENARIO_EXTRA_ROWS, SCENARIO_NEW_MODULES
+
 SEED_ROWS: dict[str, list[dict[str, Any]]] = {
     "project_register": [{'id': 1,
   'status': '待立项',
@@ -653,3 +655,9 @@ SEED_ROWS: dict[str, list[dict[str, Any]]] = {
   '归档状态': '数据归档样例3',
   '备注说明': '数据归档样例3'}]
 }
+
+# ---- 补录工作单场景：把 BH64/BH65 故事数据并入种子 ----
+for _module, _extra in SCENARIO_EXTRA_ROWS.items():
+    SEED_ROWS.setdefault(_module, []).extend(_extra)
+for _module, _rows in SCENARIO_NEW_MODULES.items():
+    SEED_ROWS[_module] = [dict(_row) for _row in _rows]

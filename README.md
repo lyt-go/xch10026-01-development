@@ -59,6 +59,7 @@ npm run dev
 | 岩样鉴定 | `rock_sample` | 岩样档案 | 岩样编号、取样钻孔、岩石名称 |
 | 水文观测 | `groundwater_obs` | 水文记录 | 钻孔编号、初见水位、稳定水位 |
 | 钻探日志 | `drilling_log` | 钻探记录 | 钻孔编号、钻进回次、进尺深度 |
+| 补录工作单 | `supplement_order` | 补录工作单 | 工单编号、钻孔编号、回次（run_no）、领取/接手人、完工与验收凭据 |
 | 测绘布点 | `survey_point` | 测点档案 | 测点编号、所属项目、坐标X |
 | 剖面图编绘 | `profile_section` | 剖面资料 | 剖面编号、所属项目、剖面起点 |
 | 承载力分析 | `bearing_capacity` | 分析结果 | 分析对象、持力层深度、承载力特征值 |
@@ -68,6 +69,50 @@ npm run dev
 | 质量审查 | `quality_check` | 审查记录 | 审查对象、审查类型、审查标准 |
 | 仪器标定 | `equipment_calib` | 标定记录 | 仪器名称、仪器编号、标定日期 |
 | 数据归档 | `data_archive` | 归档档案 | 归档对象、归档类型、数据量 |
+
+## 补录工作单与回次缺口闭环（BH64 第六回次）
+
+钻孔资料视图按「钻孔 + 具体回次」核对缺口：被退回补充的回次派生一张绑定本孔本回次的
+补录工作单，现场领取、班次交接、接班人从钻探日志详情打开原工单接手，可先验收已交班的
+夜班原始日志（仪表更正待复核时给出警示），也可挂起回次、核清双方签署的仪表更正后再验收。
+验收只提交一份实际所用日志，生成唯一完工记录与钻探日志验收凭据，并产生「回次放行」记录
+（可延迟送达钻孔资料）。班长凭原终孔申请提交终孔，终孔接口只按**已验收**回次读取材料，
+断线/重复提交按申请编号与幂等键返回同一回执；回执冻结实际采用日志与签发时更正状态，
+事后更正核准不替换原回执。邻孔 BH65 的第六回次不能结掉 BH64 的工单。
+
+内置故事数据：`BH64` 第六回次日志 `DRIL-BH64-R06`（id=106，需补充）→ 工单
+`BLD-BH64-06`（id=1，小王已领取）→ 仪表更正 `YJZ-BH64-R6-01`（双方已签、待复核）→
+原终孔申请 `ZHK-BH64-ORIG-01`（id=1）；`BH65` 第六回次日志 `DRIL-BH65-R06`（id=206，
+已验收）为跨孔同号隔离对照。
+
+专属接口（`app/routers/supplement.py`，OpenAPI 见 `/docs`）：
+
+```text
+GET  /api/supplement/boreholes/{bh}/materials              钻孔资料回次台账/待补缺口
+GET  /api/supplement/drilling-logs/{log_id}/original-order 钻探日志详情关联的原工单
+GET  /api/supplement/orders/{id}                           工单详情+时间线+关联日志/更正/放行
+POST /api/supplement/orders/dispatch                       从缺口派单（同孔同回次唯一）
+POST /api/supplement/orders/{id}/claim|deliver-material|handover|receive|suspend|resume|accept
+POST /api/supplement/corrections                          登记仪表更正
+POST /api/supplement/corrections/{id}/approve              更正核准（不回写原回执）
+POST /api/supplement/releases/{id}/deliver                回次放行送达钻孔资料
+POST /api/supplement/releases/deliver-all
+POST /api/borehole/{bh}/final-hole                         原终孔申请提交/幂等重试，签发回执
+POST /api/supplement/scenario/reset                        重置 BH64 故事到初始状态
+GET  /api/supplement/scenario/state                       场景全量快照
+```
+
+上述实体同样注册为通用模块，可走统一资源接口与中文动作：
+`/api/supplement_order/{id}/actions`（领取/交付材料/交班交接/接手签收/挂起回次/恢复办理/验收通过）、
+`/api/drilling_log/106/actions {"action":"验收通过"}`、
+`/api/instrument_correction/1/actions {"action":"核准更正"}`、
+`/api/final_hole_application/1/actions {"action":"提交终孔"}`、
+`/api/borehole_record/101/actions {"action":"确认终孔"}`。
+模块键别名 `supplement_work_order`、`makeup_order` 指向同一工单服务。
+
+前端入口：侧边栏「补录工作单」（`/supplement_order`，专属工作台
+`src/views/SupplementView.vue`）；「钻孔记录」页内嵌 `BoreholeGapPanel` 回次缺口面板；
+「钻探日志」详情弹窗内嵌 `DrillingLogOrderCard` 原工单卡片。
 
 ## 约定
 

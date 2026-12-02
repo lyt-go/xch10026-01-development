@@ -106,6 +106,10 @@ export function useWorkbench(moduleKey: Ref<string>) {
       '待开孔': 'badge-pending', '钻进中': 'badge-progress', '已终孔': 'badge-active', '已封孔': 'badge-done',
       '已报告': 'badge-done', '已通过': 'badge-done', '已发布': 'badge-done',
       '已归档': 'badge-done', '已备份': 'badge-done',
+      '已验收': 'badge-done', '已回执': 'badge-done', '已核准': 'badge-done', '已补齐': 'badge-done',
+      '待领取': 'badge-pending', '已领取': 'badge-active', '已交接': 'badge-active', '已接手': 'badge-progress',
+      '已挂起': 'badge-pending', '待补核': 'badge-pending', '待复核': 'badge-pending',
+      '已验收待放行': 'badge-active', '挂起待核': 'badge-pending', '待补录': 'badge-pending',
     }
     return map[status] || ''
   }

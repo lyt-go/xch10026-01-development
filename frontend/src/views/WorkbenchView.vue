@@ -46,6 +46,9 @@
       </div>
     </div>
 
+    <!-- 回次缺口 + 补录工作单联动 (borehole_record 专属) -->
+    <BoreholeGapPanel v-if="meta.key === 'borehole_record'" />
+
     <!-- 地层可视化 (stratum_layer 专属) -->
     <div v-if="meta.key === 'stratum_layer'" class="dashboard-section">
       <h3>地层柱状可视化</h3>
@@ -158,6 +161,11 @@
             </span>
           </div>
         </div>
+        <!-- 钻探日志详情：关联原补录工作单与验收凭据 -->
+        <DrillingLogOrderCard
+          v-if="meta.key === 'drilling_log' && selectedRow"
+          :log-id="Number(selectedRow.id)"
+        />
         <button class="btn" type="button" @click="selectedRow = null; rowCrossChain = null">关闭</button>
       </div>
     </div>
@@ -188,6 +196,8 @@
 <script setup lang="ts">
 import { toRef } from 'vue'
 import { useWorkbench } from '@/composables/useWorkbench'
+import BoreholeGapPanel from '@/components/BoreholeGapPanel.vue'
+import DrillingLogOrderCard from '@/components/DrillingLogOrderCard.vue'
 
 const props = defineProps<{ moduleKey: string }>()
 const moduleKeyRef = toRef(props, 'moduleKey')
@@ -199,7 +209,7 @@ const {
   stats, statusSummary, boreholeProgress, stratumVisualData,
   testLinkageData, statusBadge,
   resetFilters, exportRows, openCreate, submitCreate,
-  runAction, loadCrossSummary, rowClick,
+  runAction, loadCrossSummary, rowClick, reload,
 } = useWorkbench(moduleKeyRef)
 </script>
 

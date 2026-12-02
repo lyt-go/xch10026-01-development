@@ -88,8 +88,13 @@ def export_entries(
     )
 
 
-@router.get("/{module}/{entry_id}", response_model=dict)
+@router.get("/{module}/{entry_id:int}", response_model=dict)
 def get_entry(module: str, entry_id: int) -> dict[str, Any]:
+    """按数字主键取单条记录。
+
+    路径使用 ``:int`` 转换器，避免 ``/equipment/readiness``、``/quality/audit``
+    这类两段式专用端点被通用 ``/{module}/{entry_id}`` 抢先匹配成 422。
+    """
     service = require_service(module)
     entry = service.get_entry(entry_id)
     if entry is None:
